@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frost Moon | Survive the Winter</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural winter wind & horror drone audio (no external URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Cinzel Decorative for Gothic/Horror vibe & Inter for UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'horror': ['"Cinzel Decorative"', 'serif'],
+                        'serif-epic': ['"Cinzel"', 'serif'],
+                        'sans': ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        'frost-blue': '#a5f3fc',
+                        'ice-cyan': '#22d3ee',
+                        'blood-crimson': '#991b1b',
+                        'abyss': '#030712',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom atmospheric effects & animations */
+        body {
+            background-color: #02050a;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Frost Moon radial glow and subtle breathing pulse */
+        @keyframes moonPulse {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 0 80px 25px rgba(165, 243, 252, 0.25),
+                            0 0 160px 60px rgba(34, 211, 238, 0.12),
+                            inset -18px -12px 35px rgba(8, 51, 68, 0.85);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.03);
+                box-shadow: 0 0 100px 35px rgba(165, 243, 252, 0.35),
+                            0 0 200px 80px rgba(34, 211, 238, 0.18),
+                            inset -18px -12px 35px rgba(8, 51, 68, 0.85);
+            }
+        }
+
+        .frost-moon {
+            animation: moonPulse 8s ease-in-out infinite;
+            background: radial-gradient(circle at 35% 35%, #f0f9ff 0%, #bae6fd 35%, #38bdf8 75%, #0369a1 100%);
+        }
+
+        /* Subtle Moon Craters texture via CSS gradients */
+        .moon-craters {
+            background-image: 
+                radial-gradient(circle at 25% 30%, rgba(12, 74, 110, 0.22) 0%, transparent 18%),
+                radial-gradient(circle at 65% 45%, rgba(12, 74, 110, 0.28) 0%, transparent 24%),
+                radial-gradient(circle at 45% 70%, rgba(12, 74, 110, 0.18) 0%, transparent 15%),
+                radial-gradient(circle at 75% 25%, rgba(12, 74, 110, 0.15) 0%, transparent 10%);
+        }
+
+        /* Chilling Glow & Glitch Text Effect */
+        .frost-glow {
+            text-shadow: 0 0 12px rgba(165, 243, 252, 0.55),
+                         0 0 28px rgba(34, 211, 238, 0.35);
+        }
+
+        .crimson-glow {
+            text-shadow: 0 0 15px rgba(220, 38, 38, 0.8),
+                         0 0 35px rgba(153, 27, 27, 0.6);
+        }
+
+        @keyframes subtleGlitch {
+            0%, 92%, 100% {
+                transform: translate(0, 0) skew(0deg);
+                opacity: 1;
+            }
+            93% {
+                transform: translate(-3px, 1px) skew(-2deg);
+                text-shadow: 2px 0 #ef4444, -2px 0 #22d3ee;
+            }
+            94% {
+                transform: translate(3px, -1px) skew(2deg);
+                text-shadow: -2px 0 #ef4444, 2px 0 #22d3ee;
+            }
+            95% {
+                transform: translate(0, 0) skew(0deg);
+                opacity: 0.85;
+            }
+            96% {
+                transform: translate(-2px, 0) skew(1deg);
+            }
+        }
+
+        .glitch-horror {
+            animation: subtleGlitch 6s infinite;
+        }
+
+        /* Vignette & Ice Frost Border Overlay */
+        .vignette-overlay {
+            background: radial-gradient(circle at center, transparent 35%, rgba(2, 5, 10, 0.78) 85%, rgba(0, 0, 0, 0.96) 100%);
+        }
+
+        /* Drifting Fog Layers */
+        @keyframes fogDrift {
+            0% { transform: translateX(-10%) translateY(0); }
+            50% { transform: translateX(10%) translateY(-10px); }
+            100% { transform: translateX(-10%) translateY(0); }
+        }
+
+        .fog-layer {
+            animation: fogDrift 22s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between relative selection:bg-cyan-900 selection:text-cyan-100">
+
+    <!-- Background Sky Gradient -->
+    <div class="fixed inset-0 bg-gradient-to-b from-[#020611] via-[#061224] to-[#020408] -z-30"></div>
+
+    <!-- Glowing Frost Moon -->
+    <div id="frostMoon" class="frost-moon moon-craters fixed top-[28%] sm:top-[30%] left-1/2 w-56 h-56 sm:w-80 sm:h-80 md:w-96 md:h-96 rounded-full -z-20 transition-all duration-1000"></div>
+
+    <!-- Atmospheric Horizon Mist -->
+    <div class="fog-layer fixed bottom-0 left-[-20%] right-[-20%] h-64 bg-gradient-to-t from-cyan-950/30 via-slate-900/15 to-transparent blur-2xl pointer-events-none -z-10"></div>
+
+    <!-- Silhouette Pine Forest SVG at the Bottom -->
+    <div class="fixed bottom-0 left-0 right-0 w-full pointer-events-none -z-10 opacity-90">
+        <svg viewBox="0 0 1440 220" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-28 sm:h-44 md:h-56 object-cover preserve-3d">
+            <path d="M0 220V165L25 130L42 155L68 100L95 148L120 115L145 160L178 85L210 150L235 125L265 170L305 90L340 155L370 120L405 165L445 75L485 150L515 118L550 162L595 95L635 158L668 110L705 165L745 80L785 148L820 115L860 168L905 88L945 152L980 122L1020 165L1065 78L1105 150L1140 112L1180 164L1225 92L1265 156L1300 118L1345 168L1385 95L1420 152L1440 135V220H0Z" fill="#02050a"/>
+            <path d="M0 220V185L35 150L65 180L105 135L145 185L185 145L225 190L275 130L320 185L365 155L415 192L465 140L515 188L565 150L615 195L670 135L720 188L775 155L830 192L885 138L940 186L995 152L1050 194L1105 132L1160 188L1215 150L1270 192L1325 140L1380 186L1440 160V220H0Z" fill="#010306"/>
+        </svg>
+    </div>
+
+    <!-- HTML5 Canvas for Falling Snow & Blizzard Particles -->
+    <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Dark Vignette Overlay -->
+    <div class="vignette-overlay fixed inset-0 pointer-events-none z-10"></div>
+
+    <!-- Top Minimal Header / Status Bar -->
+    <header class="relative z-20 w-full px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <span class="font-serif-epic text-xs sm:text-sm tracking-[0.28em] text-cyan-200/70 uppercase">December • Solstice</span>
+        </div>
+
+        <!-- Audio Ambient Toggle Button -->
+        <button id="audioToggleBtn" class="group flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950/60 border border-cyan-500/25 hover:border-cyan-400/60 backdrop-blur-md text-xs tracking-widest uppercase text-cyan-100/80 hover:text-white transition-all duration-300 shadow-lg shadow-cyan-950/30">
+            <svg id="audioIconOff" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+            <svg id="audioIconOn" class="w-4 h-4 text-cyan-300 hidden animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span id="audioBtnLabel">Wind: Muted</span>
+        </button>
+    </header>
+
+    <!-- Main Centerpiece Showcase -->
+    <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-5 sm:px-10 text-center max-w-5xl mx-auto my-auto">
+        
+        <!-- Subtitle Emblem -->
+        <p class="font-serif-epic text-xs sm:text-sm md:text-base tracking-[0.45em] text-cyan-300/80 uppercase mb-6 opacity-90">
+            A Winter Horror Tale
+        </p>
+
+        <!-- Primary Quote Container -->
+        <blockquote class="space-y-4 sm:space-y-6">
+            <h1 id="quotePart1" class="font-serif-epic text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold tracking-wide text-slate-100 leading-tight frost-glow transition-all duration-1000">
+                “In <span class="font-horror text-cyan-200 tracking-wider">Frost Moon</span>, Christmas is not celebrated...”
+            </h1>
+
+            <!-- Dramatic Second Clause -->
+            <div id="quotePart2Wrapper" class="pt-2 sm:pt-4 transition-all duration-1000">
+                <p id="quotePart2" class="font-horror text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-widest uppercase text-red-500 crimson-glow glitch-horror">
+                    it is survived.
+                </p>
+            </div>
+        </blockquote>
+
+        <!-- Decorative Frost Divider -->
+        <div class="w-40 sm:w-64 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent my-8 sm:my-10"></div>
+
+        <!-- Interactive Controls Bar -->
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <!-- Snow / Blizzard Intensity Toggle -->
+            <button id="stormToggleBtn" class="px-5 py-3 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-400/30 hover:border-cyan-300/70 backdrop-blur-md text-xs sm:text-sm font-medium tracking-widest uppercase text-cyan-100 transition-all duration-300 flex items-center gap-2.5 shadow-lg shadow-black/50 active:scale-95">
+                <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0-18l-3 3m3-3l3 3m-3 15l-3-3m3 3l3-3M3 12h18M3 12l3-3m-3 3l3 3m15-3l-3-3m3 3l-3 3" />
+                </svg>
+                <span id="stormBtnLabel">Storm: Gentle Snow</span>
+            </button>
+
+            <!-- Dramatic Re-Reveal / Eclipse Trigger -->
+            <button id="revealBtn" class="px-5 py-3 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 hover:border-red-400/70 backdrop-blur-md text-xs sm:text-sm font-medium tracking-widest uppercase text-red-200 transition-all duration-300 flex items-center gap-2.5 shadow-lg shadow-black/50 active:scale-95">
+                <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <span>Invoke Eclipse</span>
+            </button>
+
+            <!-- Copy Quote Button -->
+            <button id="copyQuoteBtn" class="px-5 py-3 rounded-xl bg-slate-900/60 hover:bg-slate-800/70 border border-slate-600/40 hover:border-slate-400/60 backdrop-blur-md text-xs sm:text-sm font-medium tracking-widest uppercase text-slate-300 transition-all duration-300 flex items-center gap-2.5 shadow-lg shadow-black/50 active:scale-95">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="copyBtnLabel">Copy Quote</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="relative z-20 w-full py-5 px-6 text-center">
+        <p class="text-[11px] sm:text-xs tracking-[0.25em] text-slate-500 uppercase">
+            Keep the fire lit • Lock the doors before midnight
+        </p>
+    </footer>
+
+    <!-- Custom Toast Notification Box (No alert() used) -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900/90 border border-cyan-500/40 text-cyan-100 text-xs tracking-widest uppercase shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+        Quote copied to clipboard
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * FROST MOON ATMOSPHERIC ENGINE
+         * Handles HTML5 Snow Canvas, Storm Intensity, Blood Eclipse Mode, and Tone.js Wind
+         * ============================================================================
+         */
+        (function () {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // UI Elements
+            const stormToggleBtn = document.getElementById('stormToggleBtn');
+            const stormBtnLabel = document.getElementById('stormBtnLabel');
+            const revealBtn = document.getElementById('revealBtn');
+            const copyQuoteBtn = document.getElementById('copyQuoteBtn');
+            const copyBtnLabel = document.getElementById('copyBtnLabel');
+            const audioToggleBtn = document.getElementById('audioToggleBtn');
+            const audioBtnLabel = document.getElementById('audioBtnLabel');
+            const audioIconOff = document.getElementById('audioIconOff');
+            const audioIconOn = document.getElementById('audioIconOn');
+            const frostMoon = document.getElementById('frostMoon');
+            const quotePart1 = document.getElementById('quotePart1');
+            const quotePart2Wrapper = document.getElementById('quotePart2Wrapper');
+            const toastBox = document.getElementById('toastBox');
+
+            // Application State
+            let width = 0;
+            let height = 0;
+            let snowflakes = [];
+            let stormLevel = 0; // 0: Gentle Snow, 1: Bitter Wind, 2: Whiteout Blizzard
+            let isEclipseActive = false;
+            let isAudioPlaying = false;
+
+            // Storm presets
+            const STORM_MODES = [
+                { name: 'Gentle Snow', count: 140, speedY: 1.1, speedX: 0.4, maxRadius: 3.2 },
+                { name: 'Bitter Wind', count: 280, speedY: 2.6, speedX: 2.8, maxRadius: 3.8 },
+                { name: 'Blizzard', count: 480, speedY: 4.8, speedX: 6.5, maxRadius: 4.4 }
+            ];
+
+            // Tone.js Procedural Audio Nodes
+            let windNoise = null;
+            let windFilter = null;
+            let horrorDrone = null;
+            let lfo = null;
+
+            /**
+             * Resize canvas dynamically to fit viewport cleanly
+             */
+            function resizeCanvas() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+
+            /**
+             * Create a single snowflake particle
+             */
+            function createFlake(initial = false) {
+                const mode = STORM_MODES[stormLevel];
+                const radius = Math.random() * mode.maxRadius + 0.8;
+                return {
+                    x: Math.random() * width,
+                    y: initial ? Math.random() * height : -15,
+                    radius: radius,
+                    density: Math.random() * 1.5 + 0.5,
+                    opacity: Math.random() * 0.65 + 0.2,
+                    swayOffset: Math.random() * Math.PI * 2,
+                    swaySpeed: Math.random() * 0.02 + 0.005
+                };
+            }
+
+            /**
+             * Adjust snowflake array count smoothly when storm intensity changes
+             */
+            function syncSnowflakeCount() {
+                const targetCount = STORM_MODES[stormLevel].count;
+                if (snowflakes.length < targetCount) {
+                    const toAdd = targetCount - snowflakes.length;
+                    for (let i = 0; i < toAdd; i++) {
+                        snowflakes.push(createFlake(true));
+                    }
+                } else if (snowflakes.length > targetCount) {
+                    snowflakes.length = targetCount;
+                }
+            }
+
+            /**
+             * Main Animation Loop for Snowfall
+             */
+            function animateSnow() {
+                ctx.clearRect(0, 0, width, height);
+                const mode = STORM_MODES[stormLevel];
+
+                for (let i = 0; i < snowflakes.length; i++) {
+                    const f = snowflakes[i];
+
+                    // Update sway and position
+                    f.swayOffset += f.swaySpeed;
+                    f.y += mode.speedY * f.density;
+                    f.x += (mode.speedX * f.density) + Math.sin(f.swayOffset) * 0.6;
+
+                    // Wrap around screen edges
+                    if (f.y > height + 10) {
+                        f.y = -10;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width + 15) {
+                        f.x = -15;
+                    } else if (f.x < -15) {
+                        f.x = width + 15;
+                    }
+
+                    // Draw snowflake with soft icy tint (or crimson tint during Blood Eclipse)
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                    if (isEclipseActive && Math.random() > 0.85) {
+                        ctx.fillStyle = `rgba(248, 113, 113, ${f.opacity})`;
+                    } else {
+                        ctx.fillStyle = `rgba(224, 242, 254, ${f.opacity})`;
+                    }
+                    ctx.fill();
+                }
+
+                requestAnimationFrame(animateSnow);
+            }
+
+            /**
+             * Show temporary non-blocking toast message
+             */
+            function showToast(message) {
+                toastBox.textContent = message;
+                toastBox.classList.remove('opacity-0', 'translate-y-2');
+                toastBox.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => {
+                    toastBox.classList.remove('opacity-100', 'translate-y-0');
+                    toastBox.classList.add('opacity-0', 'translate-y-2');
+                }, 2400);
+            }
+
+            /**
+             * Initialize & Toggle Procedural Winter Wind + Low Horror Drone via Tone.js
+             */
+            async function toggleAmbientAudio() {
+                try {
+                    if (!isAudioPlaying) {
+                        await Tone.start();
+
+                        if (!windNoise) {
+                            // Filtered pink noise for howling arctic wind
+                            windFilter = new Tone.Filter({
+                                type: 'bandpass',
+                                frequency: 380,
+                                Q: 2.8
+                            }).toDestination();
+
+                            windNoise = new Tone.Noise('pink').connect(windFilter);
+                            windNoise.volume.value = -18;
+
+                            // LFO to modulate wind gusts organically
+                            lfo = new Tone.LFO({
+                                frequency: 0.14,
+                                min: 220,
+                                max: 680
+                            }).connect(windFilter.frequency);
+
+                            // Deep ominous sub-bass horror drone
+                            horrorDrone = new Tone.Synth({
+                                oscillator: { type: 'sawtooth' },
+                                envelope: { attack: 2.5, decay: 1, sustain: 1, release: 3 }
+                            });
+                            const droneFilter = new Tone.Filter(110, 'lowpass').toDestination();
+                            horrorDrone.connect(droneFilter);
+                            horrorDrone.volume.value = -24;
+                        }
+
+                        windNoise.start();
+                        lfo.start();
+                        horrorDrone.triggerAttack('C1');
+
+                        isAudioPlaying = true;
+                        audioBtnLabel.textContent = 'Wind: Active';
+                        audioIconOff.classList.add('hidden');
+                        audioIconOn.classList.remove('hidden');
+                        showToast('Arctic wind atmosphere enabled');
+                    } else {
+                        windNoise.stop();
+                        lfo.stop();
+                        horrorDrone.triggerRelease();
+
+                        isAudioPlaying = false;
+                        audioBtnLabel.textContent = 'Wind: Muted';
+                        audioIconOn.classList.add('hidden');
+                        audioIconOff.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    console.error('Audio initialization failed:', err);
+                    showToast('Unable to start audio in this browser');
+                }
+            }
+
+            /**
+             * Cycle Storm Intensity
+             */
+            stormToggleBtn.addEventListener('click', () => {
+                stormLevel = (stormLevel + 1) % STORM_MODES.length;
+                const mode = STORM_MODES[stormLevel];
+                stormBtnLabel.textContent = `Storm: ${mode.name}`;
+                syncSnowflakeCount();
+
+                // Adjust wind audio pitch/volume if active
+                if (isAudioPlaying && windNoise && lfo) {
+                    const targetVol = stormLevel === 0 ? -18 : stormLevel === 1 ? -12 : -7;
+                    windNoise.volume.rampTo(targetVol, 1);
+                    lfo.max = stormLevel === 0 ? 680 : stormLevel === 1 ? 950 : 1350;
+                }
+
+                showToast(`Weather shifted to ${mode.name}`);
+            });
+
+            /**
+             * Dramatic Eclipse Reveal Sequence
+             */
+            revealBtn.addEventListener('click', () => {
+                isEclipseActive = !isEclipseActive;
+
+                if (isEclipseActive) {
+                    // Transform Frost Moon into Blood Frost Eclipse
+                    frostMoon.style.background = 'radial-gradient(circle at 35% 35%, #fecaca 0%, #ef4444 40%, #991b1b 80%, #450a0a 100%)';
+                    frostMoon.style.boxShadow = '0 0 110px 35px rgba(220, 38, 38, 0.45), 0 0 220px 90px rgba(153, 27, 27, 0.3)';
+                    revealBtn.querySelector('span').textContent = 'Restore Frost Moon';
+                    showToast('Blood Frost Eclipse invoked');
+                } else {
+                    // Restore icy cyan moon
+                    frostMoon.style.background = '';
+                    frostMoon.style.boxShadow = '';
+                    revealBtn.querySelector('span').textContent = 'Invoke Eclipse';
+                    showToast('Frost Moon restored');
+                }
+
+                // Re-trigger dramatic fade-in on the quote
+                quotePart1.classList.add('opacity-0', 'scale-95');
+                quotePart2Wrapper.classList.add('opacity-0', 'translate-y-4');
+
+                setTimeout(() => {
+                    quotePart1.classList.remove('opacity-0', 'scale-95');
+                }, 250);
+
+                setTimeout(() => {
+                    quotePart2Wrapper.classList.remove('opacity-0', 'translate-y-4');
+                }, 950);
+            });
+
+            /**
+             * Copy Quote to Clipboard using execCommand fallback for iFrame safety
+             */
+            copyQuoteBtn.addEventListener('click', () => {
+                const quoteText = 'In Frost Moon, Christmas is not celebrated... it is survived.';
+                const tempInput = document.createElement('textarea');
+                tempInput.value = quoteText;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+
+                try {
+                    document.execCommand('copy');
+                    copyBtnLabel.textContent = 'Copied!';
+                    showToast('Quote copied to clipboard');
+                    setTimeout(() => {
+                        copyBtnLabel.textContent = 'Copy Quote';
+                    }, 2000);
+                } catch (err) {
+                    showToast('Could not copy text');
+                } finally {
+                    document.body.removeChild(tempInput);
+                }
+            });
+
+            audioToggleBtn.addEventListener('click', toggleAmbientAudio);
+            window.addEventListener('resize', resizeCanvas);
+
+            // Start on window load
+            window.onload = function () {
+                resizeCanvas();
+                syncSnowflakeCount();
+                animateSnow();
+            };
+        })();
+    </script>
+</body>
+</html>
